@@ -31,7 +31,7 @@ if(fine.matches&&!reduced.matches&&innerWidth>900){
 {
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));const ease=p=>p*p*(3-2*p);
  const photos=$$('[data-cinematic]');const plots=$$('[data-scroll-plot]');
- const reveals=$$('.motion-reveal,.price-table article,.method-stage,.case-block,.standards dl>div,.closing,.about-copy h2,.about-copy p,.contact-grid>div,.inquiry-form,.eval-grid');
+ const reveals=$$('.motion-reveal,.price-table article,.method-stage,.case-block,.standards dl>div,.closing,.about-copy h2,.about-copy p,.contact-grid>div,.inquiry-form');
  const stages=$$('.method-stage,.case-block');
  reveals.forEach(el=>el.classList.add('motion-reveal'));
  // Preserve word order, whitespace, and line breaks; the ink effect is entirely visual.
@@ -131,3 +131,41 @@ forms.forEach(form=>{
  });
 });
 })();
+
+// Type is reconstructed from miniature monospaced glyphs, sampled from a font mask.
+// The solid word remains a no-JS fallback; the canvas is decorative.
+const asciiFields=Array.from(document.querySelectorAll('[data-ascii]'));
+if(asciiFields.length){
+ const glyphs=['#','M','N','R','X','H','%','M','N','+'];
+ function renderAscii(el){
+  const canvas=el.querySelector('canvas');if(!canvas)return;
+  const available=el.clientWidth-parseFloat(getComputedStyle(el).paddingLeft)-parseFloat(getComputedStyle(el).paddingRight);
+  if(available<40)return;
+  const word=el.dataset.ascii,w=Math.floor(available),h=Math.max(42,Math.min(216,Math.floor(w*.21))),cell=w<500?3.3:5.2;
+  const mask=document.createElement('canvas');mask.width=w;mask.height=h;
+  const mx=mask.getContext('2d',{willReadFrequently:true});if(!mx)return;
+  mx.font='600 '+Math.round(h*.92)+'px Geist, Arial, sans-serif';
+  const width=mx.measureText(word).width,fs=Math.min(h*.92,(w-4)/width*h*.92);
+  mx.font='600 '+fs+'px Geist, Arial, sans-serif';mx.textBaseline='middle';mx.textAlign='center';mx.fillStyle='#000';mx.fillText(word,w/2,h/2+fs*.08);
+  const pixels=mx.getImageData(0,0,w,h).data,dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);canvas.style.width=w+'px';canvas.style.height=h+'px';
+  const ctx=canvas.getContext('2d');if(!ctx)return;ctx.scale(dpr,dpr);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 '+Math.max(3.4,cell*.98)+'px monospace';ctx.fillStyle=getComputedStyle(el).color||'#29372d';
+  let row=0;
+  for(let y=cell/2;y<h;y+=cell,row++){
+   let col=0;
+   for(let x=cell/2;x<w;x+=cell,col++){
+    const a=pixels[(Math.min(h-1,Math.floor(y))*w+Math.min(w-1,Math.floor(x)))*4+3];
+    if(a<34)continue;
+    ctx.globalAlpha=.25+.75*a/255;
+    const hash=(row*131+col*71+(row*col*17))>>>0;
+    ctx.fillText(glyphs[hash%glyphs.length],x,y);
+   }
+  }
+  ctx.globalAlpha=1;el.classList.add('ascii-ready');
+ }
+ const run=()=>asciiFields.forEach(renderAscii);
+ if(document.fonts?.ready)document.fonts.ready.then(run);else run();
+ if('ResizeObserver' in window){
+   let raf=0;const sizes=new WeakMap();const observer=new ResizeObserver(entries=>{let changed=false;entries.forEach(e=>{const width=e.contentRect.width;if(sizes.get(e.target)!==width){sizes.set(e.target,width);changed=true;}});if(changed){cancelAnimationFrame(raf);raf=requestAnimationFrame(run);}});asciiFields.forEach(el=>observer.observe(el));
+ }else addEventListener('resize',run,{passive:true});
+}

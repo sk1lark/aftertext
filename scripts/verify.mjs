@@ -6,7 +6,7 @@ import { handle } from '../dist/server/index.js';
 const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../drizzle/0000_inquiries.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../drizzle/0001_notification_state.sql',import.meta.url),'utf8'));
 const DB={prepare(sql){return{bind(...args){return{run:async()=>db.prepare(sql).run(...args)}},all:async()=>({results:db.prepare(sql).all()})}}};
 const origin='https://aftertext.example', ownerEmail='owner@example.com',owner={subject:'test-owner',email:ownerEmail,emailVerified:true},env={DB,STUDIO_OWNER_EMAIL:ownerEmail};const request=(path,opts={},identity=null)=>handle(new Request(origin+path,opts),env,identity);
-const pages=['/','/practice','/evaluations','/example','/about','/contact','/join','/standards','/feedback'];const expected=['<span><b>Research</b></span><span><b>editing','Manuscript diagnostic','Interactive rubric','FICTIONAL DEMONSTRATION','About the<br>studio.','id="inquiry-form"','Expression','Standards &amp;','Private feedback'];
+const pages=['/','/practice','/pricing','/evaluations','/benchmark','/example','/about','/contact','/join','/standards','/feedback'];const expected=['<span><b>Read against</b></span><span><b>the evidence.','Manuscript diagnostic','Up to 2,500 words','Interactive rubric','Scientific writing<br>benchmark.','FICTIONAL DEMONSTRATION','About the<br>studio.','id="inquiry-form"','Expression','Standards &amp;','Private feedback'];
 for(let i=0;i<pages.length;i++)test('page '+pages[i]+' is a separate navigable HTML document',async()=>{const r=await request(pages[i]);assert.equal(r.status,200);const h=await r.text();assert.ok(h.includes(expected[i]));assert.match(h,/<title>[^<]+ \| Aftertext<\/title>/);assert.ok(h.includes('href="/style.css?v='));for(const p of pages)assert.ok(h.includes('href="'+p+'"'));for(const [,href] of h.matchAll(/href="(\/[^"#?]*)/g)){const res=await request(href);assert.equal(res.status,200,href);}});
 test('practice retains every stage and all starting prices',async()=>{const t=await(await request('/practice')).text();assert.equal((t.match(/class="method-stage"/g)||[]).length,6);for(const price of ['From $350','From $800','From $1,000'])assert.ok(t.includes(price));});
 test('example retains all six stages, original evidence and handoff',async()=>{const t=await(await request('/example')).text();assert.equal((t.match(/class="case-block"/g)||[]).length,6);for(const x of ['68/120','83/120','12.5 percentage points','no significance test','Author response','HANDOFF PACKAGE'])assert.ok(t.toLowerCase().includes(x.toLowerCase()),x);assert.ok(!t.includes('data-inquiry'));});
@@ -103,4 +103,28 @@ test('paired design flags missing joint outcomes and keeps Q5 open without claim
  const possible=Array.from({length:38},(_,b)=>exact(b,b+15));
  assert.ok(Math.abs(Math.min(...possible)-0.00006103515625)<1e-12);
  assert.ok(Math.abs(Math.max(...possible)-0.137367971355652)<1e-12);
+});
+
+test('pricing is a dedicated route and scope/fees match Practice',async()=>{
+ const a=await(await request('/pricing')).text(),b=await(await request('/practice')).text();
+ for(const v of ['From $350','From $800','From $1,000','Up to 2,500 words','Up to 4,000 words','Up to 30 outputs','3 business days','7–10 business days','5–7 business days']){assert.ok(a.includes(v),v);assert.ok(b.includes(v),v)}
+ const h=await(await request('/')).text();const nav=h.match(/<nav id="main-nav"[^>]*>(.*?)<\/nav>/s)[1];assert.match(nav,/href="\/pricing"/);assert.doesNotMatch(nav,/href="\/join"/);
+});
+test('six method and example stage labels match; pending author approval',async()=>{
+ const p=await(await request('/practice')).text(),e=await(await request('/example')).text();
+ const stages=[...p.matchAll(/class="stage-index"><span>0[1-6]<\/span><small>([^<]+)<\/small>/g)].map(m=>m[1]);
+ const cases=[...e.matchAll(/STAGE 0[1-6] \/ ([^<]+)/g)].map(m=>m[1]);assert.deepEqual(stages,cases);
+ assert.deepEqual(stages,['INTAKE','SOURCE DRAFT','DIAGNOSTIC','AUTHOR QUERIES','REVISED DRAFT','DELIVERY']);
+ assert.match(e,/Final approval is pending; Q5 remains open/);assert.doesNotMatch(e,/Human authors reviewed and approved the final report/);
+});
+test('real pilot is separately presented and results accurately scoped',async()=>{
+ const b=await(await request('/benchmark')).text(),h=await(await request('/')).text(),e=await(await request('/evaluations')).text();
+ for(const x of ['actual model outputs','90 fresh generations','+25.5','+0.053','0.031','0.010','Machine annotation','not independent human ratings','Ten frozen packets','147'])assert.ok(b.toLowerCase().includes(x.toLowerCase()),x);
+ assert.match(b,/not establish quality rankings/);assert.match(b,/not preregistered or peer reviewed/);assert.match(h,/href="\/benchmark"/);assert.match(e,/href="\/benchmark"/);assert.doesNotMatch(h,/<figure class="evidence-graphic\b/);assert.match(h,/What statistical test supports this claim/);
+});
+test('Geist webfonts, pinned rubric and ASCII type treatment are present',async()=>{
+ for(const path of ['/fonts/Geist-Variable-Latin.woff2','/fonts/Geist-Variable-LatinExt.woff2']){const r=await request(path);assert.equal(r.status,200);assert.equal(Buffer.from(await r.arrayBuffer()).subarray(0,4).toString(),'wOF2')}
+ const l=await(await request('/fonts/OFL-Geist.txt')).text();assert.match(l,/SIL OPEN FONT LICENSE/i);
+ const css=await(await request('/style.css')).text();assert.match(css,/\.evidence-panel\{position:sticky/);assert.match(css,/--sans:"Geist"/);assert.match(css,/\.ascii-transition\.ascii-ready canvas/);
+ const h=await(await request('/')).text();assert.match(h,/data-ascii="Evidence"/);assert.match(h,/stroke-width="2.25"/);assert.doesNotMatch(h,/Share the material, intended publication/);
 });

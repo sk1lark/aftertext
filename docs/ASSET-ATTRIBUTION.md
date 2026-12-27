@@ -35,3 +35,5 @@ Each font is self-hosted in `web/fonts/` and distributed under the SIL Open Font
 - Bricolage Grotesque — `OFL-BricolageGrotesque.txt`
 - Hanken Grotesk — `OFL-HankenGrotesk.txt`
 - Newsreader — `OFL-Newsreader.txt`
+
+- Geist — `OFL-Geist.txt` (Latin and extended Latin subsets)
