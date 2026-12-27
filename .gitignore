@@ -1,0 +1,32 @@
+# Dependencies and generated output
+node_modules/
+dist/
+coverage/
+.wrangler/
+.vercel/
+.netlify/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.local
+*.pem
+*.key
+
+# Persistent submission data, exports and backups
+*.sqlite
+*.sqlite3
+*.db
+*.sql-journal
+*.db-wal
+*.db-shm
+backups/
+exports/
+
+# Editor and operating system state
+.DS_Store
+.idea/
+.vscode/

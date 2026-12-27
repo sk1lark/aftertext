@@ -1,0 +1,16 @@
+{
+  "name": "aftertext",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Aftertext research editorial studio — public website and private inquiry intake",
+  "type": "module",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "pretest": "npm run build",
+    "test": "node --test scripts/verify.mjs",
+    "predev": "npm run build",
+    "dev": "node scripts/preview.mjs",
+    "preview": "node scripts/preview.mjs"
+  }
+}

@@ -1,0 +1,106 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { handle } from '../dist/server/index.js';
+const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../drizzle/0000_inquiries.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../drizzle/0001_notification_state.sql',import.meta.url),'utf8'));
+const DB={prepare(sql){return{bind(...args){return{run:async()=>db.prepare(sql).run(...args)}},all:async()=>({results:db.prepare(sql).all()})}}};
+const origin='https://aftertext.example', ownerEmail='owner@example.com',owner={subject:'test-owner',email:ownerEmail,emailVerified:true},env={DB,STUDIO_OWNER_EMAIL:ownerEmail};const request=(path,opts={},identity=null)=>handle(new Request(origin+path,opts),env,identity);
+const pages=['/','/practice','/evaluations','/example','/about','/contact','/join','/standards','/feedback'];const expected=['<span><b>Research</b></span><span><b>editing','Manuscript diagnostic','Interactive rubric','FICTIONAL DEMONSTRATION','About the<br>studio.','id="inquiry-form"','Expression','Standards &amp;','Private feedback'];
+for(let i=0;i<pages.length;i++)test('page '+pages[i]+' is a separate navigable HTML document',async()=>{const r=await request(pages[i]);assert.equal(r.status,200);const h=await r.text();assert.ok(h.includes(expected[i]));assert.match(h,/<title>[^<]+ \| Aftertext<\/title>/);assert.ok(h.includes('href="/style.css?v='));for(const p of pages)assert.ok(h.includes('href="'+p+'"'));for(const [,href] of h.matchAll(/href="(\/[^"#?]*)/g)){const res=await request(href);assert.equal(res.status,200,href);}});
+test('practice retains every stage and all starting prices',async()=>{const t=await(await request('/practice')).text();assert.equal((t.match(/class="method-stage"/g)||[]).length,6);for(const price of ['From $350','From $800','From $1,000'])assert.ok(t.includes(price));});
+test('example retains all six stages, original evidence and handoff',async()=>{const t=await(await request('/example')).text();assert.equal((t.match(/class="case-block"/g)||[]).length,6);for(const x of ['68/120','83/120','12.5 percentage points','no significance test','Author response','HANDOFF PACKAGE'])assert.ok(t.toLowerCase().includes(x.toLowerCase()),x);assert.ok(!t.includes('data-inquiry'));});
+test('all embedded image and font routes deliver correct bytes',async()=>{for(const [p,mime,signature] of [['/assets/fibres.webp','image/webp','RIFF'],['/assets/silk.webp','image/webp','RIFF'],['/assets/nanocrystals.webp','image/webp','RIFF'],['/fonts/BricolageGrotesque-Variable.woff2','font/woff2','wOF2'],['/fonts/HankenGrotesk-Variable.woff2','font/woff2','wOF2'],['/fonts/Newsreader-Variable.woff2','font/woff2','wOF2']]){const r=await request(p),b=Buffer.from(await r.arrayBuffer());assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),mime);assert.ok(b.length>20000);if(signature)assert.equal(b.subarray(0,4).toString(),signature);}});
+test('mobile CSS and reduced motion supported',async()=>{const t=await(await request('/style.css')).text();assert.ok(t.includes('max-width:760px'));assert.ok(t.includes('prefers-reduced-motion:reduce'));assert.ok(t.includes('.optical-lens'));});
+test('unknown route and API GET rejected',async()=>{assert.equal((await request('/missing')).status,404);assert.equal((await request('/api/inquiries')).status,405);});
+const payload={name:'QA Test',email:'qa@example.com',organization:'Test Organization',service:'diagnostic',deadline:'January',details:'Synthetic QA inquiry for private database only.'};
+const post=(p=payload,headers={},path='/api/inquiries')=>request(path,{method:'POST',headers:{'content-type':'application/json',origin,...headers},body:JSON.stringify(p)});
+test('valid JSON inquiry stored in SQLite with actual bound insertion',async()=>{const r=await post();assert.equal(r.status,201);const b=await r.json();assert.equal(b.ok,true);assert.match(b.reference,/^[a-f0-9]{8}$/);assert.ok(!JSON.stringify(b).includes(payload.email));const row=db.prepare('SELECT * FROM inquiries WHERE id LIKE ?').get(b.reference+'%');assert.equal(row.details,payload.details);assert.equal(row.email,payload.email);});
+for(const [label,data] of [['missing name',{name:''}],['bad email',{email:'nope'}],['invalid service',{service:'unknown'}],['short details',{details:'short'}],['long details',{details:'a'.repeat(4001)}],['long name',{name:'a'.repeat(101)}],['robot trap',{website:'spam'}],['long organization',{organization:'a'.repeat(151)}],['long deadline',{deadline:'a'.repeat(101)}]])test(label+' rejected',async()=>assert.equal((await post({...payload,...data})).status,400));
+test('cross origin rejected',async()=>assert.equal((await post(payload,{origin:'https://unrelated.example'})).status,403));
+test('bad JSON rejected',async()=>assert.equal((await request('/api/inquiries',{method:'POST',headers:{'content-type':'application/json'},body:'{'})).status,400));
+test('oversized request rejected',async()=>assert.equal((await post({...payload,details:'x'.repeat(17000)})).status,400));
+test('no DB reports temporary failure',async()=>assert.equal((await handle(new Request(origin+'/api/inquiries',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}),{})).status,503));
+test('insertion failure is not reported as success',async()=>{const broken={DB:{prepare(){return{bind(){return{run(){throw Error('failure')}}}}}}};assert.equal((await handle(new Request(origin+'/api/inquiries',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}),broken)).status,503);});
+test('anonymous inbox fails closed without a configured authentication adapter',async()=>{const r=await request('/studio/inquiries');assert.equal(r.status,401);assert.ok(!(await r.text()).includes(payload.email));});
+test('configured sign-in link is same-origin',async()=>{const r=await handle(new Request(origin+'/studio/inquiries'),{...env,STUDIO_SIGN_IN_PATH:'/auth/sign-in'});assert.equal(r.status,302);assert.equal(r.headers.get('location'),origin+'/auth/sign-in');for(const path of ['//other.example','https://other.example'])assert.equal((await handle(new Request(origin+'/studio/inquiries'),{...env,STUDIO_SIGN_IN_PATH:path})).status,401);});
+test('client identity headers cannot authenticate a request',async()=>{const r=await request('/studio/inquiries',{headers:{'x-user-id':'test-owner','x-user-email':ownerEmail,'x-verified-email':'true'}});assert.equal(r.status,401);});
+test('unverified owner identity cannot access private data',async()=>{const r=await request('/studio/inquiries',{}, {...owner,emailVerified:false});assert.equal(r.status,403);});
+test('authenticated non-owner cannot read inquiries',async()=>{const r=await request('/studio/inquiries',{}, {subject:'example-user',email:'someone@example.com',emailVerified:true});assert.equal(r.status,403);assert.ok(!(await r.text()).includes(payload.email));});
+test('owner inbox can read saved inquiry and escapes values',async()=>{await post({...payload,name:'<script>bad</script>'});const r=await request('/studio/inquiries',{},owner);assert.equal(r.status,200);const t=await r.text();assert.ok(t.includes('qa@example.com'));assert.ok(t.includes('&lt;script&gt;bad&lt;/script&gt;'));assert.ok(!t.includes('<script>bad</script>'));assert.equal(r.headers.get('cache-control'),'no-store');});
+test('native HTML form fallback works',async()=>{const r=await request('/api/inquiries',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(payload).toString()});assert.equal(r.status,200);assert.match(await r.text(),/Inquiry received/);});
+test('home editorial story retains three scenes and fictional evidence',async()=>{const r=await request('/'),html=await r.text();assert.match(html,/id="editorial-sequence"/);assert.equal((html.match(/data-story-step="[012]"/g)||[]).length,3);assert.match(html,/68 of 120 correct without retrieval/);assert.match(html,/83 of 120 correct with retrieval/);assert.match(html,/12\.5/);assert.match(html,/No significance test was conducted/);assert.match(html,/invented for the demonstration/);});
+test('scroll choreography preserves reduced motion and static inline scenes',async()=>{const js=await (await request('/site.js')).text(),css=await (await request('/style.css')).text();assert.match(js,/storyLayout=matchMedia/);assert.match(js,/filmStage\.dataset\.active/);assert.match(js,/--film-annotation/);assert.match(css,/film-ready \.film-stage\{position:sticky/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/film-scene,\.film-photo,\.film-copy/);assert.match(css,/position:sticky/);});
+
+const collaboration={name:'Synthetic Collaborator QA',email:'collaborator@example.com',organization:'QA',service:'collaboration',area:'editing',portfolio:'https://example.com/',availability:'ET',details:'Synthetic expression of interest to verify private storage.'};
+const feedback={name:'Synthetic Feedback QA',email:'feedback@example.com',service:'feedback',basis:'public',quote_permission:'yes',details:'Synthetic private review of public materials.'};
+test('collaboration submission stores a labeled record with no public disclosure',async()=>{const r=await post(collaboration);assert.equal(r.status,201);const b=await r.json();const row=db.prepare('SELECT * FROM inquiries WHERE id LIKE ?').get(b.reference+'%');assert.equal(row.service,'collaboration');assert.match(row.details,/Research and technical editing/);assert.match(row.details,/https:\/\/example.com/);assert.ok(!JSON.stringify(b).includes(collaboration.email));});
+test('feedback explicitly records basis and separate quote approval requirement',async()=>{const r=await post(feedback);assert.equal(r.status,201);const b=await r.json();const row=db.prepare('SELECT * FROM inquiries WHERE id LIKE ?').get(b.reference+'%');assert.equal(row.service,'feedback');assert.match(row.details,/Reviewed public materials only/);assert.match(row.details,/separate publication approval required/);const home=await(await request('/')).text();assert.ok(!home.includes(feedback.details));});
+test('feedback without checkbox stays private only',async()=>{const {quote_permission,...p}=feedback;const r=await post(p);const b=await r.json();const row=db.prepare('SELECT * FROM inquiries WHERE id LIKE ?').get(b.reference+'%');assert.match(row.details,/Private only; no quote permission/);});
+test('new application and feedback fields are validated',async()=>{for(const p of [{...collaboration,area:'invalid'},{...collaboration,portfolio:'javascript:alert(1)'},{...feedback,basis:'unknown'},{...feedback,quote_permission:'publish-now'}])assert.equal((await post(p)).status,400);});
+test('partner and press inquiry categories are accepted',async()=>{for(const service of ['partner','media'])assert.equal((await post({...payload,service})).status,201);});
+test('owner inbox filters collaborators and feedback without exposing them publicly',async()=>{const r=await request('/studio/inquiries?kind=collaboration',{},owner);assert.equal(r.status,200);const h=await r.text();assert.match(h,/Synthetic Collaborator QA/);assert.ok(!h.includes('Synthetic Feedback QA'));assert.match(h,/Private feedback/);const f=await request('/studio/inquiries?kind=feedback',{},owner);assert.match(await f.text(),/Synthetic Feedback QA/);assert.equal((await request('/studio/inquiries?kind=feedback')).status,401);});
+test('native HTML submission fallback also works for new forms',async()=>{const r=await request('/api/inquiries',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(collaboration).toString()});assert.match(await r.text(),/Expression of interest received/);const f=await request('/api/inquiries',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(feedback).toString()});assert.match(await f.text(),/Feedback received/);});
+
+test('public pages and scripts do not disclose founder identity',async()=>{for(const path of [...pages,'/site.js','/style.css']){const body=await(await request(path)).text();assert.doesNotMatch(body,/owner@example\.com|test-owner|STUDIO_OWNER_EMAIL/i,path);}});
+
+test('all valid form types send a minimized private notification after storage',async()=>{
+ const original=globalThis.fetch,notices=[];
+ try{
+  globalThis.fetch=async(url,options)=>{
+   assert.equal(url,'https://formspree.io/f/TESTONLY');
+   assert.equal(options.method,'POST');
+   const n=JSON.parse(options.body);notices.push(n);
+   assert.ok(db.prepare('SELECT id FROM inquiries WHERE id LIKE ?').get(n.reference+'%'),'saved before external send');
+   return Response.json({ok:true});
+  };
+  for(const record of [payload,collaboration,feedback,{...payload,service:'partner'}]){
+   const r=await handle(new Request(origin+'/api/inquiries',{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify(record)}),{DB,STUDIO_PUBLIC_ORIGIN:origin,INQUIRY_NOTIFICATION_ENDPOINT:'https://formspree.io/f/TESTONLY'});
+   assert.equal(r.status,201);
+   const receipt=await r.json(),n=notices.at(-1),row=db.prepare('SELECT * FROM inquiries WHERE id LIKE ?').get(receipt.reference+'%');
+   assert.equal(row.notification_state,'accepted');
+   assert.equal(n.reference,receipt.reference);
+   assert.match(n.private_inbox,/^https:\/\/aftertext\.example\/studio\/inquiries\?kind=/);
+   assert.ok(!JSON.stringify(n).includes(record.email));
+   assert.ok(!JSON.stringify(n).includes(record.name));
+   assert.ok(!JSON.stringify(n).includes(record.details));
+   assert.ok(!JSON.stringify(receipt).includes('formspree'));
+  }
+  assert.equal(notices.length,4);
+  const bad=await handle(new Request(origin+'/api/inquiries',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...payload,email:'bad'})}),{DB,STUDIO_PUBLIC_ORIGIN:origin,INQUIRY_NOTIFICATION_ENDPOINT:'https://formspree.io/f/TESTONLY'});
+  assert.equal(bad.status,400);assert.equal(notices.length,4);
+ }finally{globalThis.fetch=original;}
+});
+test('notification outage preserves the inquiry and records unsuccessful delivery',async()=>{
+ const original=globalThis.fetch;
+ try{
+  globalThis.fetch=async()=>Response.json({ok:false},{status:503});
+  const r=await handle(new Request(origin+'/api/inquiries',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}),{DB,STUDIO_PUBLIC_ORIGIN:origin,INQUIRY_NOTIFICATION_ENDPOINT:'https://formspree.io/f/TESTONLY'});
+  assert.equal(r.status,201);const receipt=await r.json();
+  assert.equal(db.prepare('SELECT notification_state FROM inquiries WHERE id LIKE ?').get(receipt.reference+'%').notification_state,'failed');
+ }finally{globalThis.fetch=original;}
+});
+test('inbox reports notification status only to the authenticated owner',async()=>{
+ 
+ const r=await request('/studio/inquiries',{},owner);const h=await r.text();
+ assert.match(h,/Email notification accepted/);assert.match(h,/Email notification not confirmed/);
+ for(const p of [...pages,'/site.js','/style.css']){const h=await(await request(p)).text();assert.doesNotMatch(h,/owner@example\.com|formspree\.io\/f\/|INQUIRY_NOTIFICATION_ENDPOINT/i);}
+});
+
+test('paired design flags missing joint outcomes and keeps Q5 open without claiming an observed p-value',async()=>{
+ const h=await(await request('/example')).text();
+ assert.match(h,/id="query-q5"/);
+ assert.match(h,/two-sided exact/);
+ assert.match(h,/McNemar test/);
+ assert.match(h,/0\.000061 and 0\.1374/);
+ assert.match(h,/hypothetical values consistent with the margins/);
+ assert.match(h,/OPEN \/ Paired outcomes/);
+ assert.match(h,/12\.5 percentage-point difference descriptively/);
+ const js=await(await request('/site.js')).text();
+ assert.match(js,/Q5 \/ Paired results/);
+ assert.match(js,/Read author query Q5/);
+ const exact=(b,c)=>{let n=b+c,coefficient=1,sum=1;for(let k=1;k<=b;k++){coefficient=coefficient*(n-k+1)/k;sum+=coefficient;}return Math.min(1,2*sum/2**n);};
+ const possible=Array.from({length:38},(_,b)=>exact(b,b+15));
+ assert.ok(Math.abs(Math.min(...possible)-0.00006103515625)<1e-12);
+ assert.ok(Math.abs(Math.max(...possible)-0.137367971355652)<1e-12);
+});

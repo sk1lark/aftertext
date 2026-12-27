@@ -1,0 +1,18 @@
+<section class="wrap page-intro company-cover"><div class="two-col"><div><span class="kicker">Feedback &amp; recommendations</span><h1 data-mask-title>What do<br>you think?</h1></div><p class="large-copy">If you have first-hand experience with Aftertext or its editor's work, or have read the public materials, we would value your honest feedback.</p></div></section>
+<section class="wrap contact-page company-form-section">
+ <div class="contact-grid">
+ <div><h2>Share a note.</h2><p>We welcome corrections, suggestions, and accounts of your experience. If you wish to recommend the studio, please explain what you have directly observed rather than making claims about work you haven't seen.</p><p>Feedback from people who have only reviewed our public examples will be identified as such. We will never present that as a client testimonial.</p><p>Submitting this form does not authorize publication. If you are open to discussing a quotation, we will confirm the wording, attribution, relationship, and permission with you separately.</p><figure class="contact-image photo-stage" data-cinematic><img class="motion-photo" src="/assets/silk.webp" alt="Paper fibres under a scanning electron microscope" loading="lazy"><figcaption>Handmade silk paper · Charles Kazilek / CC BY-SA 4.0</figcaption></figure></div>
+ <form class="inquiry-form" method="post" action="/api/inquiries" data-studio-form="feedback">
+  <h3>Private feedback</h3><p>Fields marked with an asterisk are required.</p>
+  <input type="hidden" name="service" value="feedback">
+  <label>Name *<input name="name" required maxlength="100" autocomplete="name"></label>
+  <label>Email *<input type="email" name="email" required maxlength="200" autocomplete="email"></label>
+  <label>Affiliation (optional)<input name="organization" maxlength="150" autocomplete="organization"></label>
+  <label>How do you know the work? *<select name="basis" required><option value="">Select a relationship</option><option value="client">I worked with Aftertext</option><option value="colleague">I know the studio editor's work independently</option><option value="public">I reviewed the public materials</option><option value="other">Other / first-time visitor</option></select></label>
+  <label>Your feedback *<textarea name="details" required minlength="10" maxlength="4000" rows="7" placeholder="What did you see, experience, or think could be improved?"></textarea></label>
+  <label class="check-consent"><input name="quote_permission" value="yes" type="checkbox"><span>Aftertext may contact me about a possible quotation or recommendation. I understand nothing will be published without my separate approval.</span></label>
+  <div class="honey" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+  <p class="fineprint">Your feedback is private and will not be placed on the website automatically. See <a href="/standards#privacy">how contact information is handled</a>.</p>
+  <button type="submit" class="button">Send feedback</button><p class="form-status" role="status" aria-live="polite"></p>
+ </form></div>
+</section>
