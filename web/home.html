@@ -1,18 +1,21 @@
-<section class="hero fibre-hero photo-overlay" aria-labelledby="hero-title" data-cinematic data-hero>
- <img class="hero-micrograph motion-photo" src="/assets/fibres.webp" alt="Magnified pale-blue cellulose fibres at the torn edge of a sheet of paper" fetchpriority="high">
- <div class="hero-shade" aria-hidden="true"></div>
+<section class="hero fibre-hero editorial-hero" aria-labelledby="hero-title" data-cinematic data-hero>
  <div class="hero-copy">
   <div class="hero-label">Independent research editorial studio</div>
   <h1 id="hero-title"><span><b>Read against</b></span><span><b>the evidence.</b></span></h1>
   <p>Aftertext edits technical reports and checks how faithfully AI systems describe research findings.</p>
   <a class="button hero-button" href="#sample">See a sample edit</a>
  </div>
+ <div class="hero-visual">
+  <img class="hero-micrograph motion-photo" src="/assets/fibres.webp" alt="Magnified pale-blue cellulose fibres at the torn edge of a sheet of paper" fetchpriority="high">
+  <div class="hero-shade" aria-hidden="true"></div>
+  <div class="hero-visual-caption"><span>Cellulose fibres, viewed at microscopic scale</span><span class="hero-caption-line" aria-hidden="true"></span></div>
  <figure class="hero-edit" aria-label="Illustrative edit: significant is removed because no significance test was reported.">
    <figcaption>Illustrative sample edit</figcaption>
    <blockquote>A <del>significant</del><br>improvement.</blockquote>
    <div class="hero-margin"><span class="hero-margin-rule" aria-hidden="true"></span><div><b>Author query</b><span>What statistical test supports this claim?</span></div></div>
  </figure>
  <div class="hero-foot"><a class="credit-link" href="/about#photography">Image credit</a></div>
+ </div>
 </section>
 <section class="wrap section-pad manifesto" data-motion-section>
  <div class="manifesto-inner"><div class="motion-reveal"><span class="kicker">The studio</span><h2 data-ink>Editorial practice.</h2></div><p class="large-copy motion-reveal">We examine research reports alongside the evidence they describe. When the prose says more than the material supports, we document the discrepancy and work with the authors to resolve it.</p></div>
@@ -32,7 +35,7 @@
 <section class="film-story" id="editorial-sequence" aria-labelledby="editorial-title" data-film>
  <div class="film-runway">
   <div class="film-stage" data-active="0">
-   <div class="film-heading"><div><h2 id="editorial-title">How an edit works</h2><p>An illustrative case: the experiment and figures were constructed for demonstration.</p></div><div class="film-controls" role="group" aria-label="Editing steps" hidden><button type="button" data-film-step="0" aria-pressed="true" aria-controls="film-draft">1. Draft</button><button type="button" data-film-step="1" aria-pressed="false" aria-controls="film-evidence">2. Evidence</button><button type="button" data-film-step="2" aria-pressed="false" aria-controls="film-revision">3. Revision</button></div></div>
+   <div class="film-heading"><div><h2 id="editorial-title">How an edit works</h2><p>This illustrative experiment compares the same model with and without retrieved source passages. Its figures were constructed for demonstration.</p></div><div class="film-controls" role="group" aria-label="Editing steps" hidden><button type="button" data-film-step="0" aria-pressed="true" aria-controls="film-draft">1. Draft</button><button type="button" data-film-step="1" aria-pressed="false" aria-controls="film-evidence">2. Evidence</button><button type="button" data-film-step="2" aria-pressed="false" aria-controls="film-revision">3. Revision</button></div></div>
    <article id="film-draft" class="film-scene film-draft" data-story-step="0">
     <img class="film-photo" src="/assets/nanocrystals.webp" alt="" loading="lazy">
     <div class="film-shade"></div>
@@ -50,7 +53,7 @@
      <span class="film-label">Source material</span>
      <div class="film-measures" aria-label="68 of 120 correct without retrieval; 83 of 120 correct with retrieval"><div><strong>68<span>/120</span></strong><small>Without retrieval</small></div><i aria-hidden="true"></i><div><strong>83<span>/120</span></strong><small>With retrieval</small></div></div>
      <h3>One question set.</h3>
-     <p>Both versions answered the same 120 questions. We compare the totals, then ask which individual questions each version answered correctly.</p>
+     <p>Retrieval means finding relevant passages and supplying them to the model as context when it answers. It does not retrain the model. Both versions answered the same 120 questions; 68 were correct without passages and 83 with them.</p>
     </div>
     <a class="film-credit credit-link" href="/about#photography">Image credit</a>
    </article>
@@ -60,7 +63,7 @@
     <div class="film-copy">
      <span class="film-label">Revised abstract</span>
      <h3><span class="film-delta">12.5</span><br>percentage points.</h3>
-     <p>We replace the unsupported claim with the measured difference: 12.5 percentage points. Statistical significance remains unestablished until the per-question results are supplied.</p>
+     <p>We replace the unsupported claim with the measured difference: 12.5 percentage points. This paired result is descriptive. Testing significance requires knowing which individual questions changed from correct to incorrect or vice versa.</p>
     </div>
     <a class="film-credit credit-link" href="/about#photography">Image credit</a>
    </article>
@@ -74,7 +77,7 @@
  <div class="sample-workbench motion-reveal">
    <div class="sample-bar"><span class="kicker">Retrieval evaluation · Sample edit</span><div class="segmented" role="group" aria-label="Editorial version"><button type="button" data-sample="draft" aria-pressed="true">Draft</button><button type="button" data-sample="annotated" aria-pressed="false">Audit</button><button type="button" data-sample="edited" aria-pressed="false">Revision</button></div></div>
    <div class="sample-grid"><div class="sample-paper" id="reading-surface"><div class="paper-content" id="sample-text" aria-live="polite"><span class="kicker">Abstract · Draft 01</span><h3>Advancing the effectiveness of retrieval</h3><p>Our findings demonstrate a significant improvement in answer accuracy, highlighting the broad potential of retrieval-based systems.</p><small>Source draft</small></div><div class="optical-lens" aria-hidden="true"><div class="lens-copy"></div></div></div>
-   <aside class="sample-notes"><span class="kicker" id="sample-label">Evidence packet</span><div id="sample-notes"><p>One documentation corpus. The same 120 held-out questions, answered by the same base model with and without retrieval.</p><div class="measurements"><div><span>68 / 120</span><small>Without retrieval</small></div><div><span>83 / 120</span><small>With retrieval</small></div></div><p>No per-question paired outcomes, significance test or external benchmark.</p></div><a class="text-link" href="/example">See the complete case study</a></aside></div>
+   <aside class="sample-notes"><span class="kicker" id="sample-label">Evidence packet</span><div id="sample-notes"><p>One documentation corpus. The same model answered the same 120 questions twice: without retrieved source passages, then with relevant passages provided as context at answer time. No model retraining is involved.</p><div class="measurements"><div><span>68 / 120</span><small>Without retrieval</small></div><div><span>83 / 120</span><small>With retrieval</small></div></div><p>No per-question paired outcomes, significance test or external benchmark.</p></div><a class="text-link" href="/example">See the complete case study</a></aside></div>
    <div class="sample-foot"><span>Move the pointer over the manuscript to inspect the text.</span><span>Sample manuscript</span></div>
  </div></div>
 </section>

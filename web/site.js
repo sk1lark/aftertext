@@ -61,26 +61,48 @@ if(fine.matches&&!reduced.matches&&innerWidth>900){
  const queue=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(update);}};
  addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});reduced.addEventListener?.('change',queue);update();
 }
-// Explicit editorial steps: normal scrolling, native buttons, no autoplay.
+// Scroll-led editing on larger displays; buttons are an equivalent keyboard/touch path.
 {
- const controls=$('.film-controls'),filmStage=$('.film-stage');
+ const film=$('[data-film]'),runway=$('.film-runway'),controls=$('.film-controls'),filmStage=$('.film-stage');
  const buttons=$$('[data-film-step]'),scenes=$$('[data-story-step]'),status=$('.film-status');
- if(controls&&filmStage&&buttons.length===3&&scenes.length===3){
-  const names=['Draft','Evidence','Revision'];
+ const storyLayout=matchMedia('(min-width:861px) and (min-height:590px) and (prefers-reduced-motion:no-preference)');
+ if(film&&runway&&controls&&filmStage&&buttons.length===3&&scenes.length===3){
+  const names=['Draft','Evidence','Revision'];let active=-1,queued=false;
+  const clamp=(n)=>Math.max(0,Math.min(1,n));
+  const anchor=()=>($('.site-header')?.getBoundingClientRect().height||80)+3;
+  const span=()=>Math.max(1,runway.offsetHeight-filmStage.offsetHeight);
   const select=(index,announce=true)=>{
+   if(index===active)return;active=index;
    filmStage.dataset.active=String(index);
    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
    scenes.forEach((scene,i)=>scene.hidden=i!==index);
    if(status)status.textContent=announce?'Step '+(index+1)+' of 3: '+names[index]:'';
-   if(!reduced.matches)scenes[index].animate([{opacity:.45},{opacity:1}],{duration:240,easing:'ease-out'});
+   if(!reduced.matches)scenes[index].animate([{opacity:.35,transform:'translateY(9px)'},{opacity:1,transform:'translateY(0)'}],{duration:430,easing:'cubic-bezier(.22,.7,.25,1)'});
   };
-  controls.hidden=false;
-  buttons.forEach((button,index)=>button.addEventListener('click',()=>select(index)));
-  select(0,false);
+  const syncMode=()=>{film.classList.toggle('film-scroll',storyLayout.matches);controls.hidden=false;};
+  const update=()=>{
+   queued=false;if(!storyLayout.matches)return;
+   const r=runway.getBoundingClientRect();
+   const total=clamp((anchor()-r.top)/span()),index=Math.min(2,Math.floor(total*3)),local=clamp(total*3-index);
+   select(index,false);
+   filmStage.style.setProperty('--film-local',local.toFixed(3));
+   filmStage.style.setProperty('--film-annotation',clamp(local*2+.3).toFixed(3));
+  };
+  const queue=()=>{if(!queued){queued=true;requestAnimationFrame(update)}};
+  buttons.forEach((button,index)=>button.addEventListener('click',()=>{
+   if(storyLayout.matches){
+    const top=window.scrollY+runway.getBoundingClientRect().top-anchor();
+    window.scrollTo({top:top+span()*((index+.5)/3),behavior:'instant'});
+   }
+   select(index,true);queue();
+  }));
+  storyLayout.addEventListener?.('change',()=>{syncMode();queue()});
+  addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});
+  syncMode();select(0,false);queue();
  }
 }
 const sampleData={
- draft:{label:'Abstract · Draft 01',title:'Advancing the effectiveness of retrieval',body:'Our findings demonstrate a significant improvement in answer accuracy, highlighting the broad potential of retrieval-based systems.',foot:'Source draft',side:'Evidence packet',notes:'<p>One documentation corpus. The same 120 held-out questions, answered by the same base model with and without retrieval.</p><div class="measurements"><div><span>68 / 120</span><small>Without retrieval</small></div><div><span>83 / 120</span><small>With retrieval</small></div></div><p>No per-question paired outcomes, significance test or external benchmark.</p>'},
+ draft:{label:'Abstract · Draft 01',title:'Advancing the effectiveness of retrieval',body:'Our findings demonstrate a significant improvement in answer accuracy, highlighting the broad potential of retrieval-based systems.',foot:'Source draft',side:'Evidence packet',notes:'<p>One documentation corpus. The same model answered the same 120 questions twice: without retrieved source passages, then with relevant passages provided as context at answer time. No model retraining is involved.</p><div class="measurements"><div><span>68 / 120</span><small>Without retrieval</small></div><div><span>83 / 120</span><small>With retrieval</small></div></div><p>No per-question paired outcomes, significance test or external benchmark.</p>'},
  annotated:{label:'Abstract · Audit 02',title:'Advancing the effectiveness of retrieval',body:'Our findings demonstrate a <mark>significant improvement</mark><sup class="annotation">01</sup> in answer accuracy, highlighting the <mark>broad potential</mark><sup class="annotation">02</sup> of retrieval-based systems.<sup class="annotation">03</sup>',foot:'Three editorial findings and an open methods query',side:'Editorial annotations',notes:'<div class="sample-issue"><strong>01 / Statistical overclaim</strong><p>No significance test was conducted. Report the observed difference descriptively.</p></div><div class="sample-issue"><strong>02 / Unsupported scope</strong><p>One corpus cannot establish broad generalizability.</p></div><div class="sample-issue"><strong>03 / Missing measurement</strong><p>Name the denominator and the two accuracy values.</p></div><div class="sample-issue"><strong>Q5 / Paired results</strong><p>Request per-question correctness outcomes for both configurations. Consider an exact McNemar test if the question pairs are independent. The aggregate totals cannot establish significance.</p><a class="text-link" href="/example#query-q5">Read author query Q5</a></div>'},
  edited:{label:'Abstract · Revision 03',title:'Answer accuracy with retrieval on a documentation question set',body:'On the same 120 held-out questions, the baseline configuration answered 68 correctly (56.7%) and the retrieval configuration answered 83 correctly (69.2%). The observed difference was <mark>12.5 percentage points</mark>. No significance test or external evaluation was conducted.',foot:'Clean reading copy',side:'Change record',notes:'<p>The revision identifies the comparison, reports the original counts and limits the conclusion to the evaluated question set.</p><div class="measurements"><div><span>56.7%</span><small>68/120 baseline</small></div><div><span>69.2%</span><small>83/120 retrieval</small></div></div><p>All quantities come from the sample evidence packet. Q5 remains open: no paired outcome table was supplied.</p>'}
 };
