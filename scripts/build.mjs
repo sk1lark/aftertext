@@ -15,9 +15,9 @@ const pages=[
  ['/practice','practice','Editorial practice','Manuscript diagnostics, publication editing and model writing evaluations.'],
  ['/evaluations','evaluations','Model writing evaluation','An interactive editorial scoring rubric for illustrative model summaries.'],
  ['/example','example','A paper in review','A complete illustrative editorial engagement from intake to delivery.'],
- ['/about','about','About the studio','Aftertext is an independent research editorial practice.'],
+ ['/about','about','About the studio','Aftertext is a research editorial practice.'],
  ['/contact','contact','Contact','Contact Aftertext to discuss a research writing or evaluation project.'],
- ['/join','join','Join the team','Expressions of interest for future independent editorial and evaluation collaboration.'],
+ ['/join','join','Join the team','Expressions of interest for future editorial and evaluation collaboration.'],
  ['/standards','standards','Standards and confidentiality','Aftertext editorial practice, confidentiality, AI use and contact information.'],
  ['/feedback','feedback','Feedback and recommendations','Share honest private feedback or a professional recommendation.']
 ];
