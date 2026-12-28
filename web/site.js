@@ -196,3 +196,98 @@ if(asciiFields.length){
    let raf=0;const sizes=new WeakMap();const observer=new ResizeObserver(entries=>{let changed=false;entries.forEach(e=>{const width=e.contentRect.width;if(sizes.get(e.target)!==width){sizes.set(e.target,width);changed=true;}});if(changed){cancelAnimationFrame(raf);raf=requestAnimationFrame(run);}});asciiFields.forEach(el=>observer.observe(el));
  }else addEventListener('resize',run,{passive:true});
 }
+
+// Scroll-driven typesetting: the title is made from real ASCII glyphs sampled
+// from a Geist letterform mask. The field responds reversibly to scroll position.
+(()=>{
+ const root=document.querySelector('[data-opening]');if(!root)return;
+ const scene=root.querySelector('.opening-scene'),stage=root.querySelector('.opening-stage'),hero=root.querySelector('#studio-intro'),field=root.querySelector('.opening-type'),canvas=field.querySelector('canvas'),skip=root.querySelector('.opening-continue');
+ const motion=matchMedia('(prefers-reduced-motion:no-preference)'),wide=matchMedia('(min-width:761px) and (min-height:660px) and (prefers-reduced-motion:no-preference)');
+ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)};
+ const hash=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296};
+ const glyphs='MWN#XH%R01+.:/|';
+ let particles=[],w=0,h=0,dpr=1,cell=5,ctx=null,atlas=null,frame=0,last=-1,needsResize=true;
+ function rebuild(){
+  const rect=field.getBoundingClientRect();w=Math.round(rect.width);h=Math.round(rect.height);if(w<40||h<40)return false;
+  dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx=canvas.getContext('2d');if(!ctx)return false;
+  const mask=document.createElement('canvas');mask.width=w;mask.height=h;const m=mask.getContext('2d',{willReadFrequently:true});if(!m)return false;
+  const lines=w<520?['Read','against the','evidence.']:['Read against','the evidence.'];
+  const fontSize=100;m.font='620 '+fontSize+'px Geist, Arial, sans-serif';
+  const maxWidth=Math.max(...lines.map(x=>m.measureText(x).width));
+  const size=Math.min(w*.94*fontSize/maxWidth,h/(lines.length*.98+.26),205);
+  m.font='620 '+size+'px Geist, Arial, sans-serif';m.textAlign='center';m.textBaseline='middle';m.fillStyle='#fff';
+  const spacing=size*.99;lines.forEach((line,i)=>m.fillText(line,w/2,h/2+(i-(lines.length-1)/2)*spacing+size*.035));
+  const pixels=m.getImageData(0,0,w,h).data;cell=clamp(w/224,3.5,7.2);const dy=cell*1.07;
+  particles=[];
+  let row=0;for(let y=dy*.5;y<h;y+=dy,row++){
+   let col=0;for(let x=cell*.5;x<w;x+=cell,col++){
+    const coverage=pixels[(Math.floor(y)*w+Math.floor(x))*4+3]/255;if(coverage<.16)continue;
+    const seed=row*1637+col*251+7,r=hash(seed),q=hash(seed+31),phase=hash(seed+117);
+    particles.push({x,y,r,q,phase,seed,coverage,glyph:Math.floor(r*glyphs.length)});
+   }
+  }
+  // Rasterize the font atlas once, not thousands of text calls per scroll frame.
+  atlas=document.createElement('canvas');const tile=Math.ceil(cell*1.95*dpr);atlas.width=tile*glyphs.length;atlas.height=tile*2;
+  const a=atlas.getContext('2d');if(!a)return false;
+  a.font='700 '+(cell*1.45*dpr)+'px ui-monospace, Menlo, Consolas, monospace';a.textAlign='center';a.textBaseline='middle';
+  for(let j=0;j<2;j++){a.fillStyle=j?'#d9eeae':'#f0f4ea';for(let i=0;i<glyphs.length;i++)a.fillText(glyphs[i],(i+.5)*tile,(j+.5)*tile);}
+  atlas.tile=tile;
+  root.classList.add('opening-canvas-ready');return true;
+ }
+ function progress(){
+  const rect=root.getBoundingClientRect();
+  if(wide.matches){const top=parseFloat(getComputedStyle(stage).top)||0;return clamp((top-rect.top)/Math.max(1,root.offsetHeight-stage.offsetHeight));}
+  const r=scene.getBoundingClientRect(),top=document.querySelector('.site-header')?.offsetHeight||0;return clamp((top-r.top)/Math.max(1,r.height*.83));
+ }
+ function paint(p){
+  if(!ctx||!atlas)return;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const tile=atlas.tile,dest=tile/dpr;
+  const flow=smooth((p-.06)/.58),scatter=smooth((p-.29)/.47),fade=wide.matches?1-smooth((p-.66)/.31):1-smooth((p-.50)/.50);
+  for(const g of particles){
+   // Early scroll exchanges individual symbols; then coherent bands peel off
+   // the word and travel along the direction of the underlying cellulose.
+   const stagger=smooth((flow-g.phase*.39)/.61),wave=Math.sin(g.y*.055+g.x*.008+p*13+g.phase*2);
+   const dx=stagger*(wave*cell*3+(g.r-.34)*w*.26*scatter)+scatter*scatter*w*.23;
+   const dy=stagger*((g.q-.5)*h*.32*scatter+Math.sin(g.x*.014+p*8)*cell*5)+scatter*(g.y-h/2)*.20;
+   const glyph=(g.glyph+Math.floor(p*13+g.phase*4)-Math.floor(g.phase*4)+glyphs.length)%glyphs.length;
+   const alpha=(.70+.30*g.coverage)*fade*(1-scatter*.32*(1-g.q));if(alpha<.025)continue;
+   ctx.globalAlpha=alpha;
+   ctx.drawImage(atlas,glyph*tile,g.q>.94?tile:0,tile,tile,(g.x+dx-dest/2)*dpr,(g.y+dy-dest/2)*dpr,tile,tile);
+  }
+  ctx.globalAlpha=1;
+ }
+ function render(){
+  frame=0;if(!motion.matches)return;
+  if(needsResize){needsResize=false;if(!rebuild())return;last=-1;}
+  const p=progress();if(Math.abs(p-last)<.0003)return;last=p;
+  const unfold=wide.matches?smooth((p-.51)/.44):0;
+  scene.style.setProperty('--opening-unfold',(unfold*100).toFixed(3)+'%');
+  const edge=Math.sin(Math.PI*unfold)*9;
+  scene.style.setProperty('--opening-left',clamp(100-100*unfold-edge,0,100).toFixed(3)+'%');
+  scene.style.setProperty('--opening-right',clamp(100-100*unfold+edge,0,100).toFixed(3)+'%');
+  scene.style.setProperty('--opening-progress',p.toFixed(3));
+  scene.style.setProperty('--opening-x',(-p*w*.04).toFixed(2)+'px');
+  scene.style.setProperty('--opening-y',(p*h*.025).toFixed(2)+'px');
+  scene.style.setProperty('--opening-zoom',(1.04+p*.22).toFixed(3));
+  scene.classList.toggle('opening-unfolding',unfold>.18);
+  scene.classList.toggle('opening-dismissed',unfold>.999);
+  // The overlay is only an intro. Its controls must not remain in tab order
+  // once it has unfolded.
+  scene.inert=wide.matches&&unfold>.60;paint(p);
+ }
+ const queue=()=>{if(!frame)frame=requestAnimationFrame(render)};
+ function mode(){root.classList.toggle('opening-ready',motion.matches);root.classList.toggle('opening-pinned',wide.matches);scene.inert=false;needsResize=true;queue();}
+ function finish(e){
+  if(!wide.matches)return;if(e)e.preventDefault();
+  const top=parseFloat(getComputedStyle(stage).top)||0;
+  scrollTo({top:Math.max(0,scrollY+root.getBoundingClientRect().top-top+root.offsetHeight-stage.offsetHeight),behavior:'instant'});
+  queue();
+ }
+ skip.addEventListener('click',finish);
+ hero.addEventListener('focusin',()=>{if(wide.matches&&progress()<.96)finish();});
+ addEventListener('scroll',queue,{passive:true});addEventListener('resize',()=>{needsResize=true;queue()},{passive:true});
+ motion.addEventListener?.('change',mode);wide.addEventListener?.('change',mode);
+ if(document.fonts?.ready)document.fonts.ready.then(()=>{needsResize=true;queue()});
+ mode();
+})();

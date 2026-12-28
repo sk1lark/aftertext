@@ -893,3 +893,54 @@ body{font-family:var(--sans);font-size:17px;font-weight:400}
  .editorial-hero .hero-micrograph{scale:1!important}
  .editorial-hero .hero-edit del::after{transform:rotate(-2deg)!important}
 }
+
+/* A scroll-scrubbed, optical title sequence. It unfolds directly into the
+   established split masthead; neither the benchmark nor the site nav rebuilds. */
+.opening-runway{position:relative;max-width:1836px;margin-inline:auto}
+.opening-stage{position:relative}
+.opening-scene{display:none;position:relative;isolation:isolate;overflow:hidden;color:#f4f7ee;background:#141f1b;border-radius:var(--round);width:calc(100% - 36px);margin:0 auto;min-height:440px}
+.opening-runway.opening-ready .opening-scene{display:block}
+.opening-fibres{position:absolute;inset:-5%;width:110%;max-width:none;height:110%;object-fit:cover;object-position:38% 53%;transform:translate3d(var(--opening-x,0px),var(--opening-y,0px),0) scaleX(-1) scale(var(--opening-zoom,1.04));filter:saturate(.66) contrast(1.11);will-change:transform;z-index:-2}
+.opening-veil{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#101d18ed 0%,#12221bc4 34%,#1a29239b 70%,#0d201d83 100%),linear-gradient(0deg,#0f1b16d9,transparent 23%,transparent 80%,#14231e63)}
+.opening-head,.opening-bottom{position:absolute;left:clamp(23px,4.4vw,82px);right:clamp(23px,4.4vw,82px);display:flex;align-items:center;justify-content:space-between;gap:18px;z-index:2;font-size:14px;font-weight:450;letter-spacing:0}
+.opening-head{top:clamp(22px,3vw,48px)}
+.opening-credit{color:#d5dfd4;font-size:13px;text-decoration:underline;text-underline-offset:4px}
+.opening-bottom{bottom:clamp(23px,3vw,43px)}
+.opening-continue{padding:11px 16px;border:1px solid #e7f0e08c;border-radius:100px;display:inline-flex;align-items:center;justify-content:space-between;gap:22px;color:#fff;white-space:nowrap;transition:background .2s,color .2s}
+.opening-continue:hover,.opening-continue:focus-visible{color:#172219;background:#e7efd7}
+.opening-continue span{font-size:19px;line-height:1}
+.opening-caption{color:#e1e7e0;font-size:13px;text-align:right}
+.opening-progress{flex:1;max-width:170px;height:1px;background:#ecf0e64f}
+.opening-progress i{display:block;width:100%;height:1px;background:#e5ecdd;transform:scaleX(var(--opening-progress,0));transform-origin:left}
+.opening-type{position:absolute;inset:12% 3% 13%;display:grid;place-items:center;pointer-events:none}
+.opening-fallback{font:560 clamp(66px,12vw,190px)/.94 var(--sans);letter-spacing:-.08em;text-align:center;color:#f0f4ed}
+.opening-glyphs{position:absolute;inset:0;display:none;width:100%;height:100%}
+.opening-canvas-ready .opening-glyphs{display:block}
+.opening-canvas-ready .opening-fallback{visibility:hidden}
+.opening-stage #studio-intro{scroll-margin-top:12px}
+@media(min-width:761px) and (min-height:660px) and (prefers-reduced-motion:no-preference){
+ .opening-runway.opening-pinned{height:calc(clamp(620px,100svh - var(--head) - 24px,920px) + 77svh)}
+ .opening-pinned .opening-stage{position:sticky;top:var(--head)}
+ .opening-pinned .opening-scene{position:absolute;inset:0 18px;width:auto;margin:0;z-index:5;min-height:0;clip-path:polygon(0 0,100% 0,100% var(--opening-right,100%),0 var(--opening-left,100%));pointer-events:auto}
+ .opening-pinned .opening-scene.opening-dismissed{visibility:hidden;pointer-events:none}
+ .opening-pinned .opening-scene.opening-unfolding{pointer-events:none}
+ /* The underlying masthead remains exactly the preferred composition. */
+ .opening-pinned .editorial-hero *,.opening-pinned .editorial-hero *::after{animation:none!important}
+ .opening-pinned .editorial-hero .hero-visual::after{display:none}
+}
+@media(max-width:760px),(max-height:659px){
+ .opening-runway.opening-ready .opening-scene{min-height:clamp(360px,calc(78svh - var(--head)),640px);margin-bottom:14px}
+ .opening-type{inset:13% 2% 14%}
+ .opening-fallback{font-size:clamp(48px,12vw,112px)}
+ .opening-head,.opening-bottom{font-size:12px;left:22px;right:22px;gap:12px}
+ .opening-caption{max-width:17ch;font-size:11px}
+ .opening-progress{display:none}
+ .opening-continue{padding:9px 12px;gap:10px;font-size:13px}
+ .opening-credit{font-size:12px;white-space:nowrap}
+}
+@media(max-width:760px){.opening-scene{width:calc(100% - 20px)}}
+@media(prefers-reduced-motion:reduce){
+ .opening-runway.opening-ready .opening-scene{display:none!important}
+ .opening-runway{height:auto!important}
+ .opening-stage{position:relative!important}
+}
