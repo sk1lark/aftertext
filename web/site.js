@@ -13,7 +13,7 @@ if(!reduced.matches){
 const cursor=$('.trailing-cursor');if(cursor&&fine.matches&&!reduced.matches){let tx=-100,ty=-100,x=-100,y=-100,raf=0;function glide(){x+=(tx-x)*.18;y+=(ty-y)*.18;cursor.style.transform='translate3d('+(x-cursor.offsetWidth/2)+'px,'+(y-cursor.offsetHeight/2)+'px,0)';if(Math.abs(tx-x)+Math.abs(ty-y)>.25){raf=requestAnimationFrame(glide);}else raf=0;}addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;tx=e.clientX;ty=e.clientY;cursor.classList.add('visible');cursor.classList.toggle('hover',!!e.target.closest('a,button,summary,input,textarea,select'));if(!raf)raf=requestAnimationFrame(glide);},{passive:true});document.addEventListener('pointerleave',()=>cursor.classList.remove('visible'));}
 // Smooth, weighted desktop scrolling; retain native mobile, keyboard, scrollbar,
 // horizontal gestures, nested controls and the reduced-motion preference.
-if(fine.matches&&!reduced.matches&&innerWidth>900){
+if(fine.matches&&!reduced.matches&&innerWidth>900 && document.body.dataset.page!=="home"){
  let target=scrollY,frame=0,active=false,last=scrollY;
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
  function cancel(){if(frame)cancelAnimationFrame(frame);frame=0;active=false;target=scrollY;last=scrollY;}
@@ -25,6 +25,29 @@ if(fine.matches&&!reduced.matches&&innerWidth>900){
  },{passive:false});
  addEventListener('pointerdown',cancel,{passive:true});addEventListener('keydown',cancel);addEventListener('touchstart',cancel,{passive:true});addEventListener('resize',cancel);addEventListener('hashchange',cancel);
  addEventListener('scroll',()=>{if(active&&Math.abs(scrollY-last)>120)cancel();},{passive:true});
+}
+// The opening photograph responds to scrolling; the header becomes a light
+// navigation bar after the image. No scroll interception is needed here.
+{
+ const opening=$('[data-opening]'),feature=$('[data-study-frame]');
+ if(opening||feature){
+  let queued=false;
+  const tick=()=>{
+   queued=false;const vh=innerHeight,reduce=reduced.matches;
+   if(opening){
+    const r=opening.getBoundingClientRect(),p=Math.max(0,Math.min(1,-r.top/Math.max(1,r.height)));
+    document.body.classList.toggle('opening-past',r.bottom<=($('.site-header')?.offsetHeight||70)+80);
+    document.body.classList.toggle('opening-scrolled',p>.12);
+    opening.style.setProperty('--opening-progress',reduce?'0':p.toFixed(3));
+   }
+   if(feature){
+    const r=feature.getBoundingClientRect(),p=Math.max(0,Math.min(1,(vh-r.top)/(vh+r.height)));
+    feature.style.setProperty('--feature-progress',reduce?'.5':p.toFixed(3));
+   }
+  };
+  const queue=()=>{if(!queued){queued=true;requestAnimationFrame(tick)}};
+  addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});reduced.addEventListener?.('change',queue);tick();
+ }
 }
 // Page choreography. One animation frame follows native scroll position, never
 // controls the visitor's progress through a chapter. Reduced motion stays static.
