@@ -1,12 +1,11 @@
 # Asset attribution
 
-The released website uses original editorial design, self-hosted typography, and genuine microscopy. These images are layout and editorial-design material, not Aftertext experiments or client research. WebP derivatives are resized and cropped for the site; some photographs are toned or desaturated for legibility. The corresponding third-party licenses remain applicable to each asset.
+The released website uses original editorial design, self-hosted typography, and genuine microscopy. These images are layout and editorial-design material, not Aftertext experiments or client research. WebP derivatives are resized and cropped for the site; the home microscopy image is mirrored in the presentation. The corresponding third-party licenses remain applicable to each asset.
 
 ## Active microscopy assets
 
 | Original image | Creator | License | Repository file |
 | --- | --- | --- | --- |
-| [Paper Micrograph Dark](https://commons.wikimedia.org/wiki/File:Paper_Micrograph_Dark.png) | Zephyris | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | `web/assets/darkfield.webp` (converted to WebP; resized) |
 | [Fibre-carta.jpg](https://commons.wikimedia.org/wiki/File:Fibre-carta.jpg) | Eva Santini and Giovanna Canu | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | `web/assets/fibres.webp` |
 | [Handmade silk paper, 1,000×](https://commons.wikimedia.org/wiki/File:Scanning_electron_image_of_handmade_silk_paper_-_1,000x.jpg) | Charles Kazilek / The Paper Project | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | `web/assets/silk.webp` |
 | [Wood pulp paper, 1,000×](https://commons.wikimedia.org/wiki/File:Scanning_electron_image_of_wood_pulp_paper_-_1,000x.jpg) | Charles Kazilek / The Paper Project | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | `web/assets/pulp.webp` |

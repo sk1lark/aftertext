@@ -31,7 +31,7 @@ for(const [path,page,title,description] of pages){
  assets[path]={type:'text/html; charset=utf-8',text:html};
 }
 for(const [file,type] of [['style.css','text/css; charset=utf-8'],['site.js','text/javascript; charset=utf-8'],['assets/mark.svg','image/svg+xml']])assets['/'+file]={type,text:await read(file)};
-for(const file of ['assets/darkfield.webp','assets/fibres.webp','assets/silk.webp','assets/pulp.webp','assets/yucca.webp','assets/cattail.webp','assets/nanocrystals.webp','fonts/BricolageGrotesque-Variable.woff2','fonts/HankenGrotesk-Variable.woff2','fonts/Newsreader-Variable.woff2','fonts/Geist-Variable-Latin.woff2','fonts/Geist-Variable-LatinExt.woff2'])assets['/'+file]={type:file.endsWith('.webp')?'image/webp':'font/woff2',base64:(await readFile(resolve(web,file))).toString('base64')};
+for(const file of ['assets/fibres.webp','assets/silk.webp','assets/pulp.webp','assets/yucca.webp','assets/cattail.webp','assets/nanocrystals.webp','fonts/BricolageGrotesque-Variable.woff2','fonts/HankenGrotesk-Variable.woff2','fonts/Newsreader-Variable.woff2','fonts/Geist-Variable-Latin.woff2','fonts/Geist-Variable-LatinExt.woff2'])assets['/'+file]={type:file.endsWith('.webp')?'image/webp':'font/woff2',base64:(await readFile(resolve(web,file))).toString('base64')};
 for(const name of ['OFL-BricolageGrotesque.txt','OFL-HankenGrotesk.txt','OFL-Newsreader.txt','OFL-Geist.txt'])assets['/fonts/'+name]={type:'text/plain; charset=utf-8',text:await read('fonts/'+name)};
 const runtime=await readFile(resolve(root,'worker/runtime.mjs'),'utf8');
 await rm(dist,{recursive:true,force:true});await mkdir(resolve(dist,'server'),{recursive:true});
