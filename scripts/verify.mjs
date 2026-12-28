@@ -155,3 +155,15 @@ test('ASCII opening is scroll-scrubbed, reversible, and reveals the editorial in
 test('homepage keeps technical statistics in the research report and describes manuscript editing at a glance',async()=>{const h=await(await request('/')).text(),j=await(await request('/site.js')).text(),b=await(await request('/benchmark')).text(),e=await(await request('/example')).text(),c=await(await request('/style.css')).text();assert.match(h,/We edit scientific papers/);assert.match(h,/AI-assisted drafts/);assert.match(h,/Sample manuscript edit/);assert.match(c,/#sample\.demo-section h2\{font-size:clamp\(35px,3.8vw,64px\)/);assert.doesNotMatch(h,/MATTR|style-list words|12.5 percentage points|68\s*\/\s*120|83\s*\/\s*120/);assert.match(j,/The authors considered 9.44/);assert.match(j,/5.93 ± 0.3/);assert.match(b,/31.5%/);assert.match(b,/MATTR-50/);assert.match(b,/280 forced-letter judgments/);assert.match(e,/actual-audit/);assert.match(e,/case-appendix/);assert.match(e,/not Aftertext benchmark data/);});
 
 test('post-opening spread avoids the duplicate quote card, links to the actual audit and uses a credited macro',async()=>{const h=await(await request('/')).text(),c=await(await request('/style.css')).text(),j=await(await request('/site.js')).text();assert.match(h,/studio-spread-head/);assert.match(h,/studio-spread-body/);assert.match(h,/src="\/assets\/pulp.webp"/);assert.match(h,/href="\/example#actual-audit"/);assert.doesNotMatch(h,/studio-proof-page/);assert.match(c,/studio-spread-figure img/);assert.match(j,/--studio-reveal/);});
+
+test('shared masthead gives the brand mark and wordmark breathing room; favicon is white and green',async()=>{
+ const h=await(await request('/')).text(), css=await(await request('/style.css')).text();
+ assert.match(h,/class="wordmark"[^>]*><svg viewBox="-2 -2 70 38"/);
+ assert.match(h,/href="\/assets\/mark\.svg\?v=2"/);
+ assert.match(css,/\.site-header \.wordmark\{[^}]*padding-block:4px;overflow:visible/);
+ assert.match(css,/\.site-header \.wordmark span\{[^}]*line-height:1\.2/);
+ const favicon=await(await request('/assets/mark.svg?v=2')).text();
+ assert.match(favicon,/<rect width="80" height="80" fill="#fff"\/>/);
+ assert.match(favicon,/stroke="#173628"/);
+ assert.equal((favicon.match(/<ellipse /g)||[]).length,5);
+});

@@ -1019,3 +1019,8 @@ body{font-family:var(--sans);font-size:17px;font-weight:400}
 @media(max-width:760px){.actual-case-record article{grid-template-columns:1fr;gap:12px}.actual-case-record article>p,.actual-case-record article>blockquote,.actual-case-record .actual-values{grid-column:1}.actual-case-log{grid-template-columns:1fr;gap:4px}.actual-values{gap:9px}.actual-values b{font-size:23px}}
 .evaluation-section .evidence-panel .measurements{grid-template-columns:1fr}
 .evaluation-section .evidence-panel .measurements span{font-size:clamp(22px,2.4vw,36px);white-space:nowrap}
+
+/* Keep the complete lockup safely inside the masthead at every viewport size. */
+.site-header .wordmark{flex-shrink:0;align-self:center;box-sizing:border-box;min-height:0;line-height:1.2;padding-block:4px;overflow:visible}
+.site-header .wordmark svg{flex:0 0 auto;overflow:visible}
+.site-header .wordmark span{display:block;line-height:1.2;white-space:nowrap}
