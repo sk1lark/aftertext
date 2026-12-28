@@ -263,6 +263,7 @@ if(asciiFields.length){
   const p=progress();if(Math.abs(p-last)<.0003)return;last=p;
   const unfold=wide.matches?smooth((p-.51)/.44):0;
   scene.style.setProperty('--opening-unfold',(unfold*100).toFixed(3)+'%');
+  root.style.setProperty('--studio-reveal',smooth((p-.42)/.47).toFixed(3));
   const edge=Math.sin(Math.PI*unfold)*9;
   scene.style.setProperty('--opening-left',clamp(100-100*unfold-edge,0,100).toFixed(3)+'%');
   scene.style.setProperty('--opening-right',clamp(100-100*unfold+edge,0,100).toFixed(3)+'%');
