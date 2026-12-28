@@ -40,9 +40,6 @@ if(fine.matches&&!reduced.matches&&innerWidth>900){
    nodes.forEach(node=>{const frag=document.createDocumentFragment();node.textContent.split(/(\s+)/).forEach(chunk=>{if(!chunk)return;if(/^\s+$/.test(chunk)){frag.append(chunk);return;}const span=document.createElement('span');span.className='ink-word';span.textContent=chunk;frag.append(span);});node.replaceWith(frag);});
    return {el,words:$$('.ink-word',el)};
  });
- const film=$('[data-film]'), filmStage=$('.film-stage'), filmRunway=$('.film-runway');
- const storyLayout=matchMedia('(min-width:861px) and (min-height:590px)');
- if(film&&filmStage&&filmRunway){film.classList.add('film-ready');filmStage.dataset.active='0';}
  let scheduled=false;const update=()=>{
   scheduled=false;const reduce=reduced.matches;const vh=innerHeight;const isMobile=innerWidth<760;
   for(const el of photos){
@@ -58,26 +55,34 @@ if(fine.matches&&!reduced.matches&&innerWidth>900){
   for(const el of reveals){const r=el.getBoundingClientRect();if(r.height===0)continue;const old=parseFloat(el.style.getPropertyValue('--reveal-y'))||0;const p=reduce?1:clamp((vh-r.top+old)/(isMobile?vh*.25:vh*.36));const t=ease(p);el.style.setProperty('--reveal-y',((1-t)*(isMobile?14:40)).toFixed(2)+'px');el.style.setProperty('--reveal-opacity',(.55+t*.45).toFixed(3));}
   for(const {el,words} of inkHeads){const r=el.getBoundingClientRect();const p=reduce?1:clamp((vh-r.top-vh*.09)/(vh*.48));words.forEach((word,i)=>{const start=i/Math.max(1,words.length)*.60;const alpha=.30+.70*ease(clamp((p-start)/.40));word.style.setProperty('--ink-opacity',alpha.toFixed(3));});}
   if(stages.length){let current=null,best=Infinity;for(const el of stages){const r=el.getBoundingClientRect();if(!r.height||r.bottom<vh*.15||r.top>vh*.81)continue;const d=Math.abs(r.top-vh*.28);if(d<best){current=el;best=d;}}stages.forEach(el=>el.classList.toggle('scroll-current',el===current&&!reduce));}
-  if(film&&filmStage&&filmRunway&&storyLayout.matches&&!reduce){
-    const r=filmRunway.getBoundingClientRect();
-    if(r.bottom<-150||r.top>vh+150)return;
-    const frame=filmStage.getBoundingClientRect();const header=$('.site-header');const anchor=(header?header.getBoundingClientRect().height:80)+3;
-    const total=clamp((anchor-r.top)/Math.max(1,r.height-frame.height));
-    const index=total<.335?0:total<.67?1:2;
-    const local=clamp((total-index/3)*3);
-    if(filmStage.dataset.active!==String(index))filmStage.dataset.active=String(index);
-    filmStage.style.setProperty('--film-local',local.toFixed(3));
-    filmStage.style.setProperty('--film-annotation',index===0?ease(clamp((local+.26)/.7)).toFixed(3):'1');
-  }
+
 
  };
  const queue=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(update);}};
- addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});reduced.addEventListener?.('change',queue);storyLayout.addEventListener?.('change',queue);update();
+ addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});reduced.addEventListener?.('change',queue);update();
+}
+// Explicit editorial steps: normal scrolling, native buttons, no autoplay.
+{
+ const controls=$('.film-controls'),filmStage=$('.film-stage');
+ const buttons=$$('[data-film-step]'),scenes=$$('[data-story-step]'),status=$('.film-status');
+ if(controls&&filmStage&&buttons.length===3&&scenes.length===3){
+  const names=['Draft','Evidence','Revision'];
+  const select=(index,announce=true)=>{
+   filmStage.dataset.active=String(index);
+   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+   scenes.forEach((scene,i)=>scene.hidden=i!==index);
+   if(status)status.textContent=announce?'Step '+(index+1)+' of 3: '+names[index]:'';
+   if(!reduced.matches)scenes[index].animate([{opacity:.45},{opacity:1}],{duration:240,easing:'ease-out'});
+  };
+  controls.hidden=false;
+  buttons.forEach((button,index)=>button.addEventListener('click',()=>select(index)));
+  select(0,false);
+ }
 }
 const sampleData={
- draft:{label:'Abstract · Draft 01',title:'Advancing the effectiveness of retrieval',body:'Our findings demonstrate a significant improvement in answer accuracy, highlighting the broad potential of retrieval-based systems.',foot:'Source draft / fictional research',side:'Evidence packet',notes:'<p>One documentation corpus. The same 120 held-out questions, answered by the same base model with and without retrieval.</p><div class="measurements"><div><span>68 / 120</span><small>Without retrieval</small></div><div><span>83 / 120</span><small>With retrieval</small></div></div><p>No per-question paired outcomes, significance test or external benchmark.</p>'},
- annotated:{label:'Abstract · Audit 02',title:'Advancing the effectiveness of retrieval',body:'Our findings demonstrate a <mark>significant improvement</mark><sup class="annotation">01</sup> in answer accuracy, highlighting the <mark>broad potential</mark><sup class="annotation">02</sup> of retrieval-based systems.<sup class="annotation">03</sup>',foot:'Three editorial findings and an open methods query / fictional research',side:'Editorial annotations',notes:'<div class="sample-issue"><strong>01 / Statistical overclaim</strong><p>No significance test was conducted. Report the observed difference descriptively.</p></div><div class="sample-issue"><strong>02 / Unsupported scope</strong><p>One corpus cannot establish broad generalizability.</p></div><div class="sample-issue"><strong>03 / Missing measurement</strong><p>Name the denominator and the two accuracy values.</p></div><div class="sample-issue"><strong>Q5 / Paired results</strong><p>Request per-question correctness outcomes for both configurations. Consider an exact McNemar test if the question pairs are independent. The aggregate totals cannot establish significance.</p><a class="text-link" href="/example#query-q5">Read author query Q5</a></div>'},
- edited:{label:'Abstract · Revision 03',title:'Answer accuracy with retrieval on a documentation question set',body:'On the same 120 held-out questions, the baseline configuration answered 68 correctly (56.7%) and the retrieval configuration answered 83 correctly (69.2%). The observed difference was <mark>12.5 percentage points</mark>. No significance test or external evaluation was conducted.',foot:'Clean reading copy / fictional research',side:'Change record',notes:'<p>The revision identifies the comparison, reports the original counts and limits the conclusion to the evaluated question set.</p><div class="measurements"><div><span>56.7%</span><small>68/120 baseline</small></div><div><span>69.2%</span><small>83/120 retrieval</small></div></div><p>All quantities come from the fictional evidence packet. Q5 remains open: no paired outcome table was supplied.</p>'}
+ draft:{label:'Abstract · Draft 01',title:'Advancing the effectiveness of retrieval',body:'Our findings demonstrate a significant improvement in answer accuracy, highlighting the broad potential of retrieval-based systems.',foot:'Source draft',side:'Evidence packet',notes:'<p>One documentation corpus. The same 120 held-out questions, answered by the same base model with and without retrieval.</p><div class="measurements"><div><span>68 / 120</span><small>Without retrieval</small></div><div><span>83 / 120</span><small>With retrieval</small></div></div><p>No per-question paired outcomes, significance test or external benchmark.</p>'},
+ annotated:{label:'Abstract · Audit 02',title:'Advancing the effectiveness of retrieval',body:'Our findings demonstrate a <mark>significant improvement</mark><sup class="annotation">01</sup> in answer accuracy, highlighting the <mark>broad potential</mark><sup class="annotation">02</sup> of retrieval-based systems.<sup class="annotation">03</sup>',foot:'Three editorial findings and an open methods query',side:'Editorial annotations',notes:'<div class="sample-issue"><strong>01 / Statistical overclaim</strong><p>No significance test was conducted. Report the observed difference descriptively.</p></div><div class="sample-issue"><strong>02 / Unsupported scope</strong><p>One corpus cannot establish broad generalizability.</p></div><div class="sample-issue"><strong>03 / Missing measurement</strong><p>Name the denominator and the two accuracy values.</p></div><div class="sample-issue"><strong>Q5 / Paired results</strong><p>Request per-question correctness outcomes for both configurations. Consider an exact McNemar test if the question pairs are independent. The aggregate totals cannot establish significance.</p><a class="text-link" href="/example#query-q5">Read author query Q5</a></div>'},
+ edited:{label:'Abstract · Revision 03',title:'Answer accuracy with retrieval on a documentation question set',body:'On the same 120 held-out questions, the baseline configuration answered 68 correctly (56.7%) and the retrieval configuration answered 83 correctly (69.2%). The observed difference was <mark>12.5 percentage points</mark>. No significance test or external evaluation was conducted.',foot:'Clean reading copy',side:'Change record',notes:'<p>The revision identifies the comparison, reports the original counts and limits the conclusion to the evaluated question set.</p><div class="measurements"><div><span>56.7%</span><small>68/120 baseline</small></div><div><span>69.2%</span><small>83/120 retrieval</small></div></div><p>All quantities come from the sample evidence packet. Q5 remains open: no paired outcome table was supplied.</p>'}
 };
 const surface=$('#reading-surface'),paper=$('#sample-text'),lens=$('.optical-lens'),clone=$('.lens-copy');
 function copyPaper(){if(!paper||!clone)return;clone.replaceChildren(paper.cloneNode(true));const copied=clone.firstElementChild;copied.removeAttribute('id');copied.removeAttribute('aria-live');copied.style.width=paper.offsetWidth+'px';}
